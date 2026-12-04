@@ -43,9 +43,13 @@ egg_counts_1 <- egg_counts_1 %>%
 #library(esquisse)
 #esquisser(egg_counts_1)
 
+
+
+
+
 #### caterpillar data ####
 #loading data 
-caterp_counts <- read.csv("MSB Caterpillar Counts.csv")
+caterp_counts <- read.csv("input/MSB Caterpillar Counts.csv")
 
 # quick visualizations
 summary(caterp_counts)
@@ -63,7 +67,7 @@ library(dplyr)
 caterp_counts_1 <-caterp_counts %>% select(-13)
 # let's check for inconsistencies in names etc
 unique(caterp_counts_1$dbh_cm)
-unique(caterp_counts_1$ )
+#unique(caterp_counts_1$ )
 
 ## there are some rows that are completely empty- we want to replace those with NA##
 # replace empty cells with NA
