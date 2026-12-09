@@ -2,7 +2,6 @@
 egg_counts <- read.csv("input/MSB_egg_counts_cleaned.csv")
 caterpillar_counts <- read.csv("input/MSB_caterp_counts_cleaned.csv")
 
-
 library(janitor)                       
 library(dplyr)
 library(ggplot2)
@@ -79,6 +78,69 @@ egg_data <- egg_counts %>%
       ordered = TRUE
     )
   )
+
+#add column for total (sum) dbh per site
+
+egg_data <- egg_data %>%
+  mutate(dbh_site = case_when(
+    site_name == "H01" ~ 541.60,
+    site_name == "H010" ~ 371.70,
+    site_name == "H011" ~ 502.20,
+    site_name == "H012" ~ 557.50,
+    site_name == "H013" ~ 541.70,
+    site_name == "H014" ~ 822.10,
+    site_name == "H015" ~ 524.80,
+    site_name == "H016" ~ 178.90,
+    site_name == "H017" ~ 240.10,
+    site_name == "H018" ~ 344.20,
+    site_name == "H02" ~ 339.60,
+    site_name == "H03" ~ 670.20,
+    site_name == "H04" ~ 209.40,
+    site_name == "H05" ~ 597.10,
+    site_name == "H06" ~ 989.10,
+    site_name == "H07" ~ 370.50,
+    site_name == "H08" ~ 268.70,
+    site_name == "H09" ~ 459.80,
+    site_name == "L01" ~ 196.60,
+    site_name == "L010" ~ 371.70,
+    site_name == "L011" ~ 296.00,
+    site_name == "L012" ~ 367.60,
+    site_name == "L013" ~ 429.00,
+    site_name == "L014" ~ 78.70,
+    site_name == "L015" ~ 346.20,
+    site_name == "L016" ~ 312.50,
+    site_name == "L017" ~ 386.70,
+    site_name == "L02" ~ 544.00,
+    site_name == "L03" ~ 519.60,
+    site_name == "L04" ~ 476.70,
+    site_name == "L05" ~ 518.10,
+    site_name == "L06" ~ 409.40,
+    site_name == "L07" ~ 213.20,
+    site_name == "L08" ~ 250.00,
+    site_name == "L09" ~ 201.20,
+    
+    TRUE ~ NA_real_
+  ))
+
+egg_data %>%
+  distinct(site_name, dbh_site)
+
+str(egg_data)
+
+#add column for calculating surface area of outer bark, total per site
+#area = 3.1416(pi)*site dbh*survey level area
+
+egg_data <- egg_data %>%
+  mutate(level_surface_area = case_when(
+    count_height == "low" ~ 3.1416 * dbh_site * 40,
+    count_height == "medium" ~ 3.1416 * dbh_site * 160,
+    count_height == "high" ~ NA_real_,
+    TRUE ~ NA_real_
+  ))
+
+egg_data %>%
+  select(site_name, count_height, dbh_site, level_surface_area) %>%
+  distinct()
 
 ##visual explorations
 
