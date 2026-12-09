@@ -21,7 +21,8 @@ library(emmeans)
 #install.packages("emmeans")
 
 
-### egg counts analyses -------------------------------------------------
+# organize data -----------------------------------------------------------
+
 
 summary(egg_counts)
 str(egg_counts)
@@ -125,8 +126,6 @@ egg_data <- egg_data %>%
 egg_data %>%
   distinct(site_name, dbh_site)
 
-str(egg_data)
-
 #add column for calculating surface area of outer bark, total per site
 #area = 3.1416(pi)*site dbh*survey level area
 
@@ -142,7 +141,9 @@ egg_data %>%
   select(site_name, count_height, dbh_site, level_surface_area) %>%
   distinct()
 
-##visual explorations
+str(egg_data)
+
+# visual explorations -----------------------------------------------------
 
 ggplot(egg_data, aes(x = count_height, fill = egg_count)) +
   geom_bar(position = "fill") +
@@ -156,6 +157,9 @@ ggplot(egg_data, aes(x = count_height, fill = egg_count)) +
 
 table(egg_data$count_height, egg_data$egg_count)
 
+
+# Egg count analyses - all heights ------------------------------------------------------
+
 ### Ordinal mixed effects model to tests whether the probability of observing 
 #higher egg counts changes depending on count height, accounting for variation
 #between sites
@@ -167,7 +171,6 @@ eggs_by_height_mixed <- clmm(
 )
 
 summary(eggs_by_height_mixed)
-
 
 #to Test the significance of count height
 #Compare the model with a null model that excludes count height
@@ -185,13 +188,15 @@ anova(model_null, eggs_by_height_mixed)
 
 exp(coef(eggs_by_height_mixed))
 
+
+
 #highly significant relationship between count height and egg-count category, 
 #even after accounting for variation between sites
 
 #count_height.L represents the linear trend across low, medium and high count heights.
 #count_height.Q represents the quadratic trend, indicating whether the relationship is nonlinear.
 
-#random effects show that ndicates variation in egg-count distributions between sites.
+#random effects show that variation in egg-count distributions between sites.
 #some sites tend to have higher egg-count categories than others, independently of count height.
 #will address this is human-use thesis chapter...
 
@@ -234,5 +239,71 @@ predicted <- emmeans(
 
 predicted
 
+# egg count analysis accounting for surface area --------------------------
 
+### to model egg abundance with surface area as an exposure, to see if per unit
+#of surface area, there are likely to be more or less egg masses at 'low' vs 
+#'medium' heights on the tree, use a negative binomial generalized linear 
+#mixed-effects model (GLMM) with a log-transformed surface-area offset.
+#This will have: A response variable representing the total number of egg masses
+#observed per sampled surface; A predictor (count_height) with two categories: 
+#low and medium; Different sampled surface areas at each height; Repeated 
+#observations within sites, requiring a site-level random effect.
+
+#Exclude observations from the high count-height category 
+#and any observations without a defined surface area
+
+egg_data_lm <- egg_data %>%
+  filter(
+    count_height %in% c("low", "medium"),
+    !is.na(level_surface_area),
+    level_surface_area > 0
+  ) %>%
+  droplevels()
+
+#fit the nb mixed effects model with a numeric index corresponding to the
+#categorical egg mass counts
+eggs_by_height_nb <- glmmTMB(
+  egg_count_index ~ count_height +
+    offset(log(level_surface_area)) +
+    (1 | site_name),
+  data = egg_data_lm,
+  family = nbinom2(link = "log")
+)
+
+summary(eggs_by_height_nb)
+
+sim_res <- simulateResiduals(eggs_by_height_nb)
+
+plot(sim_res)
+
+testDispersion(sim_res)
+testZeroInflation(sim_res)
+
+#using original CLMM, restricted to low and medium heights
+
+egg_data_lm <- egg_data %>%
+  filter(
+    count_height %in% c("low", "medium")
+  ) %>%
+  droplevels()
+
+eggs_by_height_mixed <- clmm(
+  egg_count ~ count_height + (1 | site_name),
+  data = egg_data_lm,
+  link = "logit",
+  Hess = TRUE
+)
+
+summary(eggs_by_height_mixed)
+
+#conduct a sensitivity analysis using a linear mixed-effects model
+
+eggs_by_height_lmm <- lmer(
+  egg_count_index ~ count_height + (1 | site_name),
+  data = egg_data_lm,
+  REML = TRUE
+)
+
+summary(eggs_by_height_lmm)
 
