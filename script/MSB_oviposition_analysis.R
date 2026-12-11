@@ -1,6 +1,6 @@
 #loading data 
 egg_counts <- read.csv("input/MSB_egg_counts_cleaned.csv")
-caterpillar_counts <- read.csv("input/MSB_caterp_counts_cleaned.csv")
+#caterpillar_counts <- read.csv("input/MSB_caterp_counts_cleaned.csv")
 
 library(janitor)                       
 library(dplyr)
@@ -16,11 +16,20 @@ library(glmmTMB)
 library(forcats)
 library(emmeans)
 library(scales)
+library(rmarkdown)
+library(knitr)
+library(xfun)
+library(evaluate)
 
 #install.packages("TMB")
 #install.packages("glmmTMB", type = "source")
 #install.packages("emmeans")
-
+#install.packages(c(
+ # "rmarkdown",
+#  "knitr",
+# "xfun",
+#  "evaluate"
+#))
 
 # organize data -----------------------------------------------------------
 
@@ -359,57 +368,23 @@ ggplot(egg_data, aes(x = height_cm, fill = egg_count)) +
   theme_classic()
 
 
-median_area <- median(
-  egg_data_lm$level_surface_area,
-  na.rm = TRUE
-)
+#median_area <- median(
+ # egg_data_lm$level_surface_area,
+  #na.rm = TRUE
+#)
 
-predictions <- emmeans(
-  egg_model_lm,
-  ~ height_cm,
-  mode = "prob",
-  at = list(
-    `log(level_surface_area)` = log(median_area)
-  )
-)
+#predictions <- emmeans(
+ # egg_model_lm,
+  #~ height_cm,
+  #mode = "prob",
+  #at = list(
+   # `log(level_surface_area)` = log(median_area)
+  #)
+#)
 
-predictions
+#predictions
 
-pred_df <- as.data.frame(predictions)
-
-ggplot(pred_df,
-       aes(x = height_cm, y = prob,
-           group = egg_count)) +
-  
-  geom_line(colour = "steelblue", linewidth = 1) +
-  
-  geom_point(colour = "steelblue", size = 3) +
-  
-  geom_errorbar(
-    aes(ymin = asymp.LCL, ymax = asymp.UCL),
-    width = 0.1,
-    colour = "steelblue"
-  ) +
-  
-  facet_wrap(~ egg_count) +
-  
-  scale_y_continuous(
-    labels = scales::percent,
-    limits = c(0, 1)
-  ) +
-  
-  labs(
-    x = "Tree height (cm)",
-    y = "Predicted probability",
-    title = "Predicted egg abundance by tree height",
-    subtitle = "Adjusted for surface area"
-  ) +
-  
-  theme_classic() +
-  theme(
-    strip.background = element_rect(fill = "grey90"),
-    strip.text = element_text(face = "bold")
-  )
+#pred_df <- as.data.frame(predictions)
 
 
 
@@ -493,4 +468,10 @@ predicted <- emmeans(
 )
 
 predicted
+
+
+
+
+
+
 
